@@ -1,0 +1,88 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProblemStrip from '../../components/ProblemStrip.astro';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('solutions');
+  return entries.map((entry) => ({ params: { slug: entry.slug }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await entry.render();
+const solved = entry.data.problems.filter((p) => p.status !== 'todo').length;
+const total = entry.data.problems.length;
+---
+
+<BaseLayout title={`${entry.data.title} · 补题`}>
+  <div class="wrap">
+    <a href="/solutions" class="back">← 返回补题列表</a>
+    <article class="card doc">
+      <div class="card-kicker" style="margin-bottom:6px;">
+        <span>{entry.data.contest}</span>
+        <span>{entry.data.date.toISOString().slice(0, 10)}</span>
+      </div>
+      <h1>{entry.data.title}</h1>
+      {entry.data.summary && <p class="summary">{entry.data.summary}</p>}
+
+      {total > 0 && (
+        <div class="contest-bar">
+          <ProblemStrip platform={entry.data.platform} problems={entry.data.problems} showRating={true} />
+          <span class="solved">Solved {solved} / {total}</span>
+        </div>
+      )}
+
+      <div class="meta-row">
+        <div class="tag-row">
+          {entry.data.tags.map((tag) => (
+            <a href={`/tags/${encodeURIComponent(tag)}`} class="tag-chip">#{tag}</a>
+          ))}
+        </div>
+        {entry.data.contestUrl && (
+          <a href={entry.data.contestUrl} target="_blank" rel="noopener noreferrer" class="ext">
+            比赛链接 ↗
+          </a>
+        )}
+      </div>
+
+      <div class="prose">
+        <Content />
+      </div>
+    </article>
+  </div>
+</BaseLayout>
+
+<style>
+  .wrap { max-width: 800px; margin: 0 auto; }
+  .back { display: inline-block; margin-bottom: 14px; font-size: 0.88rem; color: var(--ink-2); }
+  .back:hover { color: var(--accent); }
+  .doc { padding: 32px 36px; }
+  h1 { margin: 4px 0 8px; font-size: 1.7rem; letter-spacing: -0.02em; }
+  .summary { margin: 0; font-size: 0.92rem; color: var(--ink-2); }
+  .contest-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--r-md);
+    background: var(--glass-strong);
+    border: 1px solid var(--line);
+    margin: 16px 0 14px;
+  }
+  .solved { font-family: var(--mono); font-size: 0.78rem; color: var(--ink-3); }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 16px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ext { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); }
+  @media (max-width: 640px) { .doc { padding: 22px 20px; } }
+</style>

@@ -1,0 +1,87 @@
+---
+interface Problem {
+  id: string;
+  rating?: number;
+  status: 'ac' | 'upsolved' | 'todo';
+}
+
+interface Props {
+  platform: 'CF' | 'AT' | 'OI' | 'Other';
+  problems: Problem[];
+  showRating?: boolean;
+}
+
+const { platform, problems, showRating = false } = Astro.props;
+
+function getColor(platform: string, rating: number | undefined, status: string) {
+  if (status === 'todo') {
+    return { cls: 'p-todo' };
+  }
+  if (rating === undefined) return { cls: 'p-blue' };
+  if (platform === 'CF') {
+    if (rating < 1200) return { cls: 'p-gray' };
+    if (rating < 1400) return { cls: 'p-green' };
+    if (rating < 1600) return { cls: 'p-cyan' };
+    if (rating < 1900) return { cls: 'p-blue' };
+    if (rating < 2100) return { cls: 'p-purple' };
+    if (rating < 2400) return { cls: 'p-orange' };
+    return { cls: 'p-red' };
+  }
+  if (platform === 'AT') {
+    if (rating < 400) return { cls: 'p-gray' };
+    if (rating < 800) return { cls: 'p-brown' };
+    if (rating < 1200) return { cls: 'p-green' };
+    if (rating < 1600) return { cls: 'p-cyan' };
+    if (rating < 2000) return { cls: 'p-blue' };
+    if (rating < 2400) return { cls: 'p-yellow' };
+    if (rating < 2800) return { cls: 'p-orange' };
+    return { cls: 'p-red' };
+  }
+  return { cls: 'p-blue' };
+}
+---
+
+<span class="prob-strip">
+  {problems.map((p) => {
+    const { cls } = getColor(platform, p.rating, p.status);
+    const label = showRating
+      ? (p.status === 'todo' ? `${p.id} · 待补` : p.rating ? `${p.id} · ${p.rating}` : p.id)
+      : p.id;
+    const tip = `${p.id}${p.rating ? ` (${platform} ${p.rating})` : ''} · ${p.status === 'todo' ? '待补' : p.status === 'ac' ? '赛时 AC' : '赛后补题'}`;
+    return <span class={`p-chip ${cls}`} title={tip}>{label}</span>;
+  })}
+</span>
+
+<style>
+  .prob-strip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .p-chip {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    min-width: 22px;
+    height: 21px;
+    padding: 0 5px;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .p-gray   { color: #6b7280; border-color: rgba(107,114,128,0.3); background: rgba(107,114,128,0.08); }
+  .p-brown  { color: #92400e; border-color: rgba(146,64,14,0.3);  background: rgba(146,64,14,0.08); }
+  .p-green  { color: #16a34a; border-color: rgba(22,163,74,0.3);  background: rgba(22,163,74,0.08); }
+  .p-cyan   { color: #0891b2; border-color: rgba(8,145,178,0.3);  background: rgba(8,145,178,0.08); }
+  .p-blue   { color: #2563eb; border-color: rgba(37,99,235,0.3);  background: rgba(37,99,235,0.08); }
+  .p-purple { color: #7c3aed; border-color: rgba(124,58,237,0.3); background: rgba(124,58,237,0.08); }
+  .p-yellow { color: #ca8a04; border-color: rgba(202,138,4,0.34); background: rgba(202,138,4,0.09); }
+  .p-orange { color: #ea580c; border-color: rgba(234,88,12,0.3);  background: rgba(234,88,12,0.08); }
+  .p-red    { color: #dc2626; border-color: rgba(220,38,38,0.3);  background: rgba(220,38,38,0.08); }
+  .p-todo   { color: var(--ink-3); border-color: var(--line-strong); border-style: dashed; background: transparent; }
+</style>

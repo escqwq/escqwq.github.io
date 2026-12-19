@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+const diary = (await getCollection('diary')).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+---
+
+<BaseLayout title="日记 · yourname.io">
+  <div class="wrap">
+    <div class="card-kicker" style="margin:0 4px 12px;">
+      <span>Diary</span>
+      <span>随意记录</span>
+    </div>
+    <div class="list">
+      {diary.map((entry) => (
+        <a href={`/diary/${entry.slug}`} class="card item interactive">
+          <div class="l-date">
+            {entry.data.date.toISOString().slice(0, 10)}
+            {entry.data.weather && ` · ${entry.data.weather}`}
+          </div>
+          <h2>{entry.data.title}</h2>
+          {entry.data.summary && <p>{entry.data.summary}</p>}
+        </a>
+      ))}
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .wrap { max-width: 680px; margin: 0 auto; }
+  .list { display: flex; flex-direction: column; gap: 12px; }
+  .item { padding: 24px 28px; border-radius: var(--r-md); }
+  h2 { margin: 6px 0 6px; font-size: 1.12rem; }
+  p { margin: 0; font-size: 0.9rem; color: var(--ink-2); }
+</style>

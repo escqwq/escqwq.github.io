@@ -1,0 +1,56 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+const wiki = await getCollection('wiki');
+const grouped = wiki.reduce<Record<string, typeof wiki>>((acc, item) => {
+  if (!acc[item.data.category]) acc[item.data.category] = [];
+  acc[item.data.category].push(item);
+  return acc;
+}, {});
+Object.values(grouped).forEach((list) => list.sort((a, b) => a.data.order - b.data.order));
+---
+
+<BaseLayout title="知识库 · yourname.io">
+  <div class="card-kicker" style="margin:0 4px 12px;">
+    <span>Wiki Index</span>
+    <span>{wiki.length} 篇词条</span>
+  </div>
+  <div class="wiki-groups">
+    {Object.entries(grouped).map(([cat, items]) => (
+      <section class="card group-card">
+        <h2>{cat}</h2>
+        <div class="item-list">
+          {items.map((item) => (
+            <a href={`/wiki/${item.slug}`} class="wiki-item">
+              <div class="item-title">{item.data.title}</div>
+              {item.data.summary && <div class="item-desc">{item.data.summary}</div>}
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+</BaseLayout>
+
+<style>
+  .wiki-groups {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .group-card { padding: 24px 26px; }
+  .group-card h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--accent); }
+  .item-list { display: flex; flex-direction: column; gap: 8px; }
+  .wiki-item {
+    padding: 11px 14px;
+    border-radius: var(--r-md);
+    background: var(--glass-strong);
+    border: 1px solid var(--line);
+    transition: border-color 0.14s ease;
+  }
+  .wiki-item:hover { border-color: var(--accent); }
+  .item-title { font-weight: 600; font-size: 0.94rem; }
+  .item-desc { font-size: 0.84rem; color: var(--ink-2); margin-top: 2px; }
+  @media (max-width: 720px) { .wiki-groups { grid-template-columns: 1fr; } }
+</style>

@@ -1,0 +1,64 @@
+---
+const pathname = Astro.url.pathname;
+const nav = [
+  { href: '/', label: '概览' },
+  { href: '/wiki', label: '知识库' },
+  { href: '/solutions', label: '补题' },
+  { href: '/diary', label: '日记' },
+  { href: '/tags', label: '标签' },
+];
+const isActive = (href: string) =>
+  href === '/' ? pathname === '/' : pathname.startsWith(href);
+---
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a href="/" class="brand">
+      <span class="brand-mark">~</span>
+      <span class="brand-text">yourname.io</span>
+    </a>
+
+    <nav class="nav" aria-label="主导航">
+      {nav.map((item) => (
+        <a href={item.href} class={isActive(item.href) ? 'active' : ''}>
+          {item.label}
+        </a>
+      ))}
+      <button id="theme-toggle" class="theme-btn" type="button" title="切换浅色 / 深色" aria-label="切换主题">
+        <svg id="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+        <svg id="icon-moon" style="display:none" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<script is:inline>
+  (() => {
+    const btn = document.getElementById('theme-toggle');
+    const sun = document.getElementById('icon-sun');
+    const moon = document.getElementById('icon-moon');
+    const syncIcon = () => {
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      if (sun) sun.style.display = dark ? 'none' : 'block';
+      if (moon) moon.style.display = dark ? 'block' : 'none';
+    };
+    syncIcon();
+    btn?.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('oi-blog-theme', next);
+      syncIcon();
+    });
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+      if (!localStorage.getItem('oi-blog-theme')) {
+        document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
+        syncIcon();
+      }
+    });
+  })();
+</script>

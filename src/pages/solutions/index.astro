@@ -1,0 +1,55 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProblemStrip from '../../components/ProblemStrip.astro';
+import { getCollection } from 'astro:content';
+
+const solutions = (await getCollection('solutions')).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+---
+
+<BaseLayout title="补题 · yourname.io">
+  <div class="card-kicker" style="margin:0 4px 12px;">
+    <span>Contests Archive</span>
+    <span>每篇记录一整场 · 虚线框为待补</span>
+  </div>
+
+  <div class="sol-list">
+    {solutions.map((post) => {
+      const solved = post.data.problems.filter((p) => p.status !== 'todo').length;
+      const total = post.data.problems.length;
+      return (
+        <a href={`/solutions/${post.slug}`} class="card sol-item interactive">
+          <div class="sol-top">
+            <span class="l-date">
+              {post.data.date.toISOString().slice(0, 10)} · {post.data.contest}
+              {total > 0 && ` · 已补 ${solved} / ${total}`}
+            </span>
+            <ProblemStrip platform={post.data.platform} problems={post.data.problems} />
+          </div>
+          <h2>{post.data.title}</h2>
+          {post.data.summary && <p>{post.data.summary}</p>}
+          <div class="tag-row">
+            {post.data.tags.map((tag) => <span class="tag-chip">#{tag}</span>)}
+          </div>
+        </a>
+      );
+    })}
+  </div>
+</BaseLayout>
+
+<style>
+  .sol-list { display: flex; flex-direction: column; gap: 12px; }
+  .sol-item { padding: 22px 26px; border-radius: var(--r-md); }
+  .sol-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .sol-item h2 { margin: 0 0 6px; font-size: 1.1rem; }
+  .sol-item p { margin: 0 0 10px; font-size: 0.9rem; color: var(--ink-2); }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+</style>

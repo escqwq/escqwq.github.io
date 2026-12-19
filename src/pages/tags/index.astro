@@ -1,0 +1,31 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+const wiki = await getCollection('wiki');
+const solutions = await getCollection('solutions');
+const counts = new Map<string, number>();
+for (const item of [...wiki, ...solutions]) {
+  for (const tag of item.data.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+}
+const tags = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+---
+
+<BaseLayout title="标签 · yourname.io">
+  <div class="card-kicker" style="margin:0 4px 12px;">
+    <span>Tags</span>
+    <span>打通知识库与补题</span>
+  </div>
+  <div class="card cloud">
+    {tags.map(([tag, count]) => (
+      <a href={`/tags/${encodeURIComponent(tag)}`} class="mini-link tag-lg">
+        #{tag} · {count}
+      </a>
+    ))}
+  </div>
+</BaseLayout>
+
+<style>
+  .cloud { padding: 24px 26px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .tag-lg { font-family: var(--mono); padding: 6px 12px; font-size: 0.86rem; }
+</style>

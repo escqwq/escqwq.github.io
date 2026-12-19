@@ -1,0 +1,75 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProblemStrip from '../../components/ProblemStrip.astro';
+import { getCollection } from 'astro:content';
+
+export async function getStaticPaths() {
+  const wiki = await getCollection('wiki');
+  const solutions = await getCollection('solutions');
+  const tagSet = new Set<string>();
+  for (const item of [...wiki, ...solutions]) item.data.tags.forEach((t) => tagSet.add(t));
+  return [...tagSet].map((tag) => ({
+    params: { tag },
+    props: {
+      wiki: wiki.filter((w) => w.data.tags.includes(tag)),
+      solutions: solutions
+        .filter((s) => s.data.tags.includes(tag))
+        .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf()),
+    },
+  }));
+}
+
+const { tag } = Astro.params;
+const { wiki, solutions } = Astro.props;
+---
+
+<BaseLayout title={`#${tag} · 标签`}>
+  <a href="/tags" class="back">← 全部标签</a>
+  <h1>#{tag}</h1>
+
+  {wiki.length > 0 && (
+    <section class="block">
+      <div class="card-kicker" style="margin:0 4px 10px;"><span>Wiki</span></div>
+      <div class="list">
+        {wiki.map((item) => (
+          <a href={`/wiki/${item.slug}`} class="card row interactive">
+            <span class="title">{item.data.title}</span>
+            <span class="l-date">{item.data.category}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {solutions.length > 0 && (
+    <section class="block">
+      <div class="card-kicker" style="margin:0 4px 10px;"><span>Contests</span></div>
+      <div class="list">
+        {solutions.map((item) => (
+          <a href={`/solutions/${item.slug}`} class="card row interactive">
+            <span class="title">{item.data.title}</span>
+            <ProblemStrip platform={item.data.platform} problems={item.data.problems} />
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+</BaseLayout>
+
+<style>
+  .back { font-size: 0.88rem; color: var(--ink-2); }
+  .back:hover { color: var(--accent); }
+  h1 { margin: 8px 0 22px; font-size: 1.7rem; color: var(--accent); font-family: var(--mono); }
+  .block { margin-bottom: 24px; }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .row {
+    padding: 16px 20px;
+    border-radius: var(--r-md);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .title { font-weight: 600; font-size: 0.94rem; }
+</style>
