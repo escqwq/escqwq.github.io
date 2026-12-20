@@ -150,7 +150,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       col: 'solutions',
       siteSha: '',
       siteObj: {},
-      currentFile: null, // { path, sha }
+      currentFile: null,
     };
 
     repoInput.value = state.repo;
@@ -166,11 +166,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     };
 
     const utf8ToB64 = (str) => btoa(unescape(encodeURIComponent(str)));
-    const b64ToUtf8 = (b64) => decodeURIComponent(escape(atob(b64.replace(/
-/g, ''))));
+    const b64ToUtf8 = (b64) => decodeURIComponent(escape(atob(b64.replace(/\s+/g, ''))));
 
-    const ghFetch = async (path, opts = {}) => {
-      const res = await fetch(`https://api.github.com/repos/${state.repo}/${path}`, {
+    const ghFetch = async (apiPath, opts = {}) => {
+      const res = await fetch(`https://api.github.com/repos/${state.repo}/${apiPath}`, {
         ...opts,
         headers: {
           Authorization: `Bearer ${state.token}`,
@@ -196,36 +195,27 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     };
 
     const parseFrontmatterValue = (raw, key) => {
-      const m = raw.match(/^---?
-([\s\S]*?)?
----/);
+      const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
       if (!m) return '';
-      const line = m[1].match(new RegExp(`^${key}:\s*(.*)$`, 'm'));
+      const line = m[1].match(new RegExp(`^${key}:\\s*(.*)$`, 'm'));
       if (!line) return '';
       return line[1].trim().replace(/^['"]|['"]$/g, '');
     };
 
     const setFrontmatterKey = (raw, key, value, isString = false) => {
-      const m = raw.match(/^---?
-([\s\S]*?)?
----/);
+      const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
       if (!m) return raw;
       let fm = m[1];
       const formatted = isString ? JSON.stringify(value) : String(value);
       const regex = new RegExp(`^${key}:.*$`, 'm');
       if (value === '' || value === null || value === undefined) {
-        fm = fm.replace(new RegExp(`^${key}:.*\r?\n?`, 'm'), '');
+        fm = fm.replace(new RegExp(`^${key}:.*\\r?\\n?`, 'm'), '');
       } else if (regex.test(fm)) {
         fm = fm.replace(regex, `${key}: ${formatted}`);
       } else {
-        fm = fm.trimEnd() + `
-${key}: ${formatted}`;
+        fm = fm.trimEnd() + '\n' + `${key}: ${formatted}`;
       }
-      return raw.replace(/^---?
-[\s\S]*??
----/, `---
-${fm.trim()}
----`);
+      return raw.replace(/^---\r?\n[\s\S]*?\r?\n---/, '---\n' + fm.trim() + '\n---');
     };
 
     const listCollectionFiles = async (dir) => {
@@ -263,18 +253,18 @@ ${fm.trim()}
       }
     };
 
-    const openFile = async (path) => {
-      setStatus(`正在读取 ${path} ...`);
-      const data = await ghFetch(`contents/${path}?ref=${encodeURIComponent(state.branch)}`);
+    const openFile = async (filePath) => {
+      setStatus(`正在读取 ${filePath} ...`);
+      const data = await ghFetch(`contents/${filePath}?ref=${encodeURIComponent(state.branch)}`);
       const raw = b64ToUtf8(data.content);
-      state.currentFile = { path, sha: data.sha };
-      editorPath.textContent = path;
+      state.currentFile = { path: filePath, sha: data.sha };
+      editorPath.textContent = filePath;
       edContent.value = raw;
       edPinned.value = parseFrontmatterValue(raw, 'pinned') || '0';
       edPassword.value = parseFrontmatterValue(raw, 'password') || '';
       editorCard.hidden = false;
       editorCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      setStatus(`已打开 ${path}`);
+      setStatus(`已打开 ${filePath}`);
     };
 
     edPinned.addEventListener('input', () => {
@@ -327,8 +317,7 @@ ${fm.trim()}
           method: 'PUT',
           body: JSON.stringify({
             message: 'chore(admin): update site settings',
-            content: utf8ToB64(JSON.stringify(state.siteObj, null, 2) + '
-'),
+            content: utf8ToB64(JSON.stringify(state.siteObj, null, 2) + '\n'),
             sha: state.siteSha,
             branch: state.branch,
           }),
