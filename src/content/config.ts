@@ -6,6 +6,8 @@ const wiki = defineCollection({
     title: z.string(),
     category: z.string(),
     order: z.number().default(99),
+    pinned: z.number().default(0),
+    password: z.string().optional(),
     tags: z.array(z.string()).default([]),
     updated: z.coerce.date().optional(),
     summary: z.string().optional(),
@@ -20,6 +22,8 @@ const solutions = defineCollection({
     contest: z.string(),
     platform: z.enum(['CF', 'AT', 'OI', 'Other']).default('CF'),
     contestUrl: z.string().url().optional(),
+    pinned: z.number().default(0),
+    password: z.string().optional(),
     problems: z.array(
       z.object({
         id: z.string(),
@@ -38,6 +42,8 @@ const diary = defineCollection({
     title: z.string(),
     date: z.coerce.date(),
     weather: z.string().optional(),
+    pinned: z.number().default(0),
+    password: z.string().optional(),
     summary: z.string().optional(),
   }),
 });

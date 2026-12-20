@@ -4,11 +4,11 @@ import ProblemStrip from '../../components/ProblemStrip.astro';
 import { getCollection } from 'astro:content';
 
 const solutions = (await getCollection('solutions')).sort(
-  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+  (a, b) => (b.data.pinned ?? 0) - (a.data.pinned ?? 0) || b.data.date.valueOf() - a.data.date.valueOf()
 );
 ---
 
-<BaseLayout title="补题 · yourname.io">
+<BaseLayout title="补题 · escqwq.github.io">
   <div class="card-kicker" style="margin:0 4px 12px;">
     <span>Contests Archive</span>
     <span>每篇记录一整场 · 虚线框为待补</span>
@@ -27,8 +27,12 @@ const solutions = (await getCollection('solutions')).sort(
             </span>
             <ProblemStrip platform={post.data.platform} problems={post.data.problems} />
           </div>
-          <h2>{post.data.title}</h2>
-          {post.data.summary && <p>{post.data.summary}</p>}
+          <h2>
+            {(post.data.pinned ?? 0) > 0 && <span class="pin-chip">PIN {post.data.pinned}</span>}
+            {post.data.password && <span class="lock-chip">LOCKED</span>}
+            <span>{post.data.title}</span>
+          </h2>
+          {post.data.summary && !post.data.password && <p>{post.data.summary}</p>}
           <div class="tag-row">
             {post.data.tags.map((tag) => <span class="tag-chip">#{tag}</span>)}
           </div>
@@ -49,7 +53,7 @@ const solutions = (await getCollection('solutions')).sort(
     gap: 10px;
     margin-bottom: 6px;
   }
-  .sol-item h2 { margin: 0 0 6px; font-size: 1.1rem; }
+  .sol-item h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 1.1rem; }
   .sol-item p { margin: 0 0 10px; font-size: 0.9rem; color: var(--ink-2); }
   .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
 </style>

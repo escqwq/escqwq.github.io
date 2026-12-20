@@ -14,9 +14,7 @@ interface Props {
 const { platform, problems, showRating = false } = Astro.props;
 
 function getColor(platform: string, rating: number | undefined, status: string) {
-  if (status === 'todo') {
-    return { cls: 'p-todo' };
-  }
+  if (status === 'todo') return { cls: 'p-todo' };
   if (rating === undefined) return { cls: 'p-blue' };
   if (platform === 'CF') {
     if (rating < 1200) return { cls: 'p-gray' };
@@ -53,12 +51,7 @@ function getColor(platform: string, rating: number | undefined, status: string) 
 </span>
 
 <style>
-  .prob-strip {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    flex-wrap: wrap;
-  }
+  .prob-strip { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .p-chip {
     font-family: var(--mono);
     font-size: 0.72rem;

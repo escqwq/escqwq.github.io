@@ -1,13 +1,15 @@
 ---
 title: Codeforces Round xxx (Div. 2)
-date: 2026-12-19
+date: 2026-12-20
 contest: Codeforces
-platform: CF        # CF / AT / OI / Other
+platform: CF
 contestUrl: https://codeforces.com/
+pinned: 0
+# password: "可选密码"
 problems:
   - id: A
     rating: 800
-    status: ac       # ac=赛时AC / upsolved=赛后补题 / todo=待补
+    status: ac
   - id: B
     rating: 1200
     status: ac
@@ -26,7 +28,3 @@ summary: 一句话赛后复盘。
 ## B · 标题
 
 ## C · 标题
-
-```cpp
-// Code here
-```

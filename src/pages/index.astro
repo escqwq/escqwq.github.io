@@ -1,39 +1,45 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProblemStrip from '../components/ProblemStrip.astro';
+import site from '../config/site.json';
 import { getCollection } from 'astro:content';
 
 const wiki = await getCollection('wiki');
 const solutions = (await getCollection('solutions')).sort(
-  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+  (a, b) => (b.data.pinned ?? 0) - (a.data.pinned ?? 0) || b.data.date.valueOf() - a.data.date.valueOf()
 );
 const diary = (await getCollection('diary')).sort(
-  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+  (a, b) => (b.data.pinned ?? 0) - (a.data.pinned ?? 0) || b.data.date.valueOf() - a.data.date.valueOf()
 );
-const latestDiary = diary[0];
+const latestDiary = site.showDiary ? diary[0] : undefined;
 
 const wikiGroups = wiki.reduce<Record<string, typeof wiki>>((acc, item) => {
   if (!acc[item.data.category]) acc[item.data.category] = [];
   acc[item.data.category].push(item);
   return acc;
 }, {});
+Object.values(wikiGroups).forEach((list) =>
+  list.sort((a, b) => (b.data.pinned ?? 0) - (a.data.pinned ?? 0) || a.data.order - b.data.order)
+);
 ---
 
-<BaseLayout title="escqwq 的博客">
-  <div class="bento">
+<BaseLayout title={`${site.siteName} · OI 知识库与补题记录`}>
+  <div class={latestDiary ? 'bento' : 'bento single'}>
     <div class="card intro-card">
       <div>
         <div class="handle">
           <span class="status-dot"></span>
-          <span>escqwq 的个人博客</span>
+          <span>{site.handle} · 个人笔记本</span>
         </div>
-        <h1>写给自己的算法索引与补题记录。</h1>
-        <p>把零散的知识点整理成顺手的 Wiki，比赛结束后随手记下卡点和想法，偶尔留几句日常。</p>
+        <h1>{site.headline}</h1>
+        <p>{site.bio}</p>
       </div>
       <div class="intro-stats">
         <div class="stat-item"><span class="stat-num">{String(wiki.length).padStart(2, '0')}</span><span class="stat-label">Wiki 词条</span></div>
         <div class="stat-item"><span class="stat-num">{String(solutions.length).padStart(2, '0')}</span><span class="stat-label">比赛复盘</span></div>
-        <div class="stat-item"><span class="stat-num">{String(diary.length).padStart(2, '0')}</span><span class="stat-label">日记</span></div>
+        {site.showDiary && (
+          <div class="stat-item"><span class="stat-num">{String(diary.length).padStart(2, '0')}</span><span class="stat-label">日记</span></div>
+        )}
       </div>
     </div>
 
@@ -44,7 +50,9 @@ const wikiGroups = wiki.reduce<Record<string, typeof wiki>>((acc, item) => {
             <span>Latest Note</span>
             <span>{latestDiary.data.date.toISOString().slice(5, 10).replace('-', ' / ')}</span>
           </div>
-          <p class="diary-quote">“{latestDiary.data.summary ?? latestDiary.data.title}”</p>
+          <p class="diary-quote">
+            {latestDiary.data.password ? '该篇日记已加密，点击输入密码阅读。' : `“${latestDiary.data.summary ?? latestDiary.data.title}”`}
+          </p>
         </div>
         <div class="diary-foot">
           <span>{latestDiary.data.weather ?? '日常'}</span>
@@ -83,7 +91,10 @@ const wikiGroups = wiki.reduce<Record<string, typeof wiki>>((acc, item) => {
       {solutions.slice(0, 6).map((post) => (
         <a href={`/solutions/${post.slug}`} class="ledger-row">
           <span class="l-date">{post.data.date.toISOString().slice(0, 10)}</span>
-          <span class="l-title">{post.data.title}</span>
+          <span class="l-title">
+            {(post.data.pinned ?? 0) > 0 && <span class="pin-chip" style="margin-right:6px;">PIN</span>}
+            {post.data.title}
+          </span>
           <ProblemStrip platform={post.data.platform} problems={post.data.problems} />
         </a>
       ))}
@@ -98,12 +109,15 @@ const wikiGroups = wiki.reduce<Record<string, typeof wiki>>((acc, item) => {
     gap: 16px;
     margin-bottom: 16px;
   }
+  .bento.single {
+    grid-template-columns: 1fr;
+  }
   .intro-card {
     padding: 30px 32px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: 210px;
+    min-height: 205px;
   }
   .handle {
     font-family: var(--mono);
@@ -132,7 +146,7 @@ const wikiGroups = wiki.reduce<Record<string, typeof wiki>>((acc, item) => {
     margin: 0;
     font-size: 0.94rem;
     color: var(--ink-2);
-    max-width: 460px;
+    max-width: 560px;
   }
   .intro-stats {
     display: flex;

@@ -2,6 +2,7 @@
 title: 线段树
 category: 数据结构
 order: 1
+pinned: 1
 tags:
   - 数据结构
   - 线段树

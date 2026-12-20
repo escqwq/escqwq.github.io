@@ -11,10 +11,12 @@ export async function getStaticPaths() {
   return [...tagSet].map((tag) => ({
     params: { tag },
     props: {
-      wiki: wiki.filter((w) => w.data.tags.includes(tag)),
+      wiki: wiki
+        .filter((w) => w.data.tags.includes(tag))
+        .sort((a, b) => (b.data.pinned ?? 0) - (a.data.pinned ?? 0) || a.data.order - b.data.order),
       solutions: solutions
         .filter((s) => s.data.tags.includes(tag))
-        .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf()),
+        .sort((a, b) => (b.data.pinned ?? 0) - (a.data.pinned ?? 0) || b.data.date.valueOf() - a.data.date.valueOf()),
     },
   }));
 }

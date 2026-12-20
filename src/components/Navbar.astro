@@ -1,10 +1,12 @@
 ---
+import site from '../config/site.json';
+
 const pathname = Astro.url.pathname;
 const nav = [
   { href: '/', label: '概览' },
   { href: '/wiki', label: '知识库' },
   { href: '/solutions', label: '补题' },
-  { href: '/diary', label: '日记' },
+  ...(site.showDiary ? [{ href: '/diary', label: '日记' }] : []),
   { href: '/tags', label: '标签' },
 ];
 const isActive = (href: string) =>
@@ -15,7 +17,7 @@ const isActive = (href: string) =>
   <div class="topbar-inner">
     <a href="/" class="brand">
       <span class="brand-mark">~</span>
-      <span class="brand-text">escqwq 的博客</span>
+      <span class="brand-text">{site.siteName}</span>
     </a>
 
     <nav class="nav" aria-label="主导航">

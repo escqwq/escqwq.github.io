@@ -2,9 +2,11 @@
 title: 知识点名称
 category: 动态规划
 order: 1
+pinned: 0
+# password: "可选密码"
 tags:
   - DP
-updated: 2026-12-19
+updated: 2026-12-20
 summary: 一句话概括核心思想。
 ---
 

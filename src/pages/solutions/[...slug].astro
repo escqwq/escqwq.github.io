@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProblemStrip from '../../components/ProblemStrip.astro';
+import EncryptedGate from '../../components/EncryptedGate.astro';
 
 export async function getStaticPaths() {
   const entries = await getCollection('solutions');
@@ -12,6 +13,7 @@ const { entry } = Astro.props;
 const { Content } = await entry.render();
 const solved = entry.data.problems.filter((p) => p.status !== 'todo').length;
 const total = entry.data.problems.length;
+const isLocked = Boolean(entry.data.password && entry.data.password.length > 0);
 ---
 
 <BaseLayout title={`${entry.data.title} · 补题`}>
@@ -22,8 +24,12 @@ const total = entry.data.problems.length;
         <span>{entry.data.contest}</span>
         <span>{entry.data.date.toISOString().slice(0, 10)}</span>
       </div>
-      <h1>{entry.data.title}</h1>
-      {entry.data.summary && <p class="summary">{entry.data.summary}</p>}
+      <div class="title-row">
+        <h1>{entry.data.title}</h1>
+        {(entry.data.pinned ?? 0) > 0 && <span class="pin-chip">PIN {entry.data.pinned}</span>}
+        {isLocked && <span class="lock-chip">LOCKED</span>}
+      </div>
+      {entry.data.summary && !isLocked && <p class="summary">{entry.data.summary}</p>}
 
       {total > 0 && (
         <div class="contest-bar">
@@ -45,9 +51,9 @@ const total = entry.data.problems.length;
         )}
       </div>
 
-      <div class="prose">
+      <EncryptedGate password={entry.data.password} storageKey={`solutions/${entry.slug}`}>
         <Content />
-      </div>
+      </EncryptedGate>
     </article>
   </div>
 </BaseLayout>
@@ -57,7 +63,8 @@ const total = entry.data.problems.length;
   .back { display: inline-block; margin-bottom: 14px; font-size: 0.88rem; color: var(--ink-2); }
   .back:hover { color: var(--accent); }
   .doc { padding: 32px 36px; }
-  h1 { margin: 4px 0 8px; font-size: 1.7rem; letter-spacing: -0.02em; }
+  .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 4px 0 8px; }
+  h1 { margin: 0; font-size: 1.7rem; letter-spacing: -0.02em; }
   .summary { margin: 0; font-size: 0.92rem; color: var(--ink-2); }
   .contest-bar {
     display: flex;

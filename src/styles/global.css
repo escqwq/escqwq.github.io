@@ -1,6 +1,5 @@
 /* =========================================================
    v2 设计系统：极淡坐标点阵 + 克制冰蓝/雾青磨砂玻璃
-   跟随系统自动切换浅色 / 深色，支持右上角手动覆盖
    ========================================================= */
 
 :root {
@@ -152,6 +151,36 @@ a { color: inherit; text-decoration: none; }
   background: var(--accent-soft);
 }
 
+.pin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid rgba(47, 109, 246, 0.25);
+  padding: 1px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.lock-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  padding: 1px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
 .mini-link {
   display: inline-flex;
   align-items: center;
@@ -175,7 +204,7 @@ a { color: inherit; text-decoration: none; }
   font-variant-numeric: tabular-nums;
 }
 
-/* 通栏薄磨砂顶栏 */
+/* 顶栏 */
 .topbar {
   position: sticky;
   top: 0;
@@ -353,6 +382,7 @@ a { color: inherit; text-decoration: none; }
   font-size: 0.76rem;
   color: var(--ink-3);
 }
+.site-footer a:hover { color: var(--accent); }
 
 @media (max-width: 720px) {
   .brand-text { display: none; }

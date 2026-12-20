@@ -4,6 +4,7 @@ date: 2026-12-19
 contest: Codeforces
 platform: CF
 contestUrl: https://codeforces.com/
+pinned: 1
 problems:
   - id: A
     rating: 800

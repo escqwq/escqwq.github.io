@@ -1,30 +1,18 @@
-# yourname.io · Astro OI 博客起步包 (v2)
+# escqwq.github.io · Astro OI 博客 (v3 含可视化后台)
 
-- **v2 视觉设计**：极淡坐标点阵背景 + 低饱和冰蓝/雾青磨砂玻璃 + 非对称 Bento 首页
-- **知识库 Wiki（`/wiki`）**：左侧模块目录树 + 右侧本页大纲（TOC）
-- **整场比赛补题（`/solutions`）**：每篇记录一整场，内置 `A / B / C / D / E` 难度着色进度条（虚线框表示待补）
-- **日记（`/diary`）**：独立角落，最新一篇摘要会自动出现在首页右上角
-- **标签互通（`/tags`）**：打通知识库词条与比赛复盘
-- **OI 必备**：KaTeX 数学公式（构建时渲染）、Shiki 深浅双主题代码高亮、一键复制按钮、可折叠 `<details>` C++ 模板
+新增功能：
+1. **文章可选密码保护**：Frontmatter 加 `password: "你的密码"`，构建时用 **PBKDF2 + AES-256-GCM** 真加密，输入正确密码才会在浏览器本地解密显示。
+2. **文章置顶权重**：Frontmatter 加 `pinned: 1`（数字越大越靠前，0 表示不置顶）。
+3. **隐藏日记入口**：编辑 `src/config/site.json` 的 `showDiary: false`（或在 `/admin` 后台一键切换），自动隐藏顶栏「日记」、首页右上角卡片与日记计数。
+4. **可视化管理后台（`/admin`）**：使用 GitHub Fine-grained Token 直接在网页里开关日记入口、调整置顶权重、设置密码并保存提交到仓库。
 
-## 本地运行
+## 给 `/admin` 创建 GitHub Token
 
-```bash
-npm install
-npm run dev
-```
+1. 打开 GitHub → 右上角头像 → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**。
+2. **Repository access** 选择 **Only select repositories** → 选中 `escqwq.github.io`。
+3. **Repository permissions** 里找到 **Contents**，设为 **Read and write**。
+4. 生成后复制 Token，打开 `https://escqwq.github.io/admin` 填入即可（只存在你自己的浏览器里）。
 
-打开 `http://localhost:4321` 即可预览。
+## 注意
 
-## 部署到 GitHub Pages
-
-1. 修改 `astro.config.mjs` 里的 `site`（普通仓库还需取消注释并填写 `base`）。
-2. 推送到 GitHub 仓库的 `main` 分支。
-3. 在仓库 **Settings → Pages → Build and deployment** 中选择 **GitHub Actions**。
-
-## 新建文章
-
-复制 `templates/` 下的模板到对应目录即可：
-- `src/content/wiki/<模块>/xxx.md`
-- `src/content/solutions/xxx.md`
-- `src/content/diary/YYYY-MM-DD.md`
+每次在 `/admin` 保存完后，点击提示里的链接去 **Actions → Deploy OI Blog to GitHub Pages → Run workflow** 手动触发构建即可生效。

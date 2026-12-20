@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import EncryptedGate from '../../components/EncryptedGate.astro';
 
 export async function getStaticPaths() {
   const entries = await getCollection('diary');
@@ -9,6 +10,7 @@ export async function getStaticPaths() {
 
 const { entry } = Astro.props;
 const { Content } = await entry.render();
+const isLocked = Boolean(entry.data.password && entry.data.password.length > 0);
 ---
 
 <BaseLayout title={`${entry.data.title} · 日记`}>
@@ -19,10 +21,14 @@ const { Content } = await entry.render();
         {entry.data.date.toISOString().slice(0, 10)}
         {entry.data.weather && ` · ${entry.data.weather}`}
       </div>
-      <h1>{entry.data.title}</h1>
-      <div class="prose">
-        <Content />
+      <div class="title-row">
+        <h1>{entry.data.title}</h1>
+        {(entry.data.pinned ?? 0) > 0 && <span class="pin-chip">PIN {entry.data.pinned}</span>}
+        {isLocked && <span class="lock-chip">LOCKED</span>}
       </div>
+      <EncryptedGate password={entry.data.password} storageKey={`diary/${entry.slug}`}>
+        <Content />
+      </EncryptedGate>
     </article>
   </div>
 </BaseLayout>
@@ -32,5 +38,6 @@ const { Content } = await entry.render();
   .back { display: inline-block; margin-bottom: 14px; font-size: 0.88rem; color: var(--ink-2); }
   .back:hover { color: var(--accent); }
   .doc { padding: 30px 34px; }
-  h1 { margin: 8px 0 18px; font-size: 1.55rem; }
+  .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0 18px; }
+  h1 { margin: 0; font-size: 1.55rem; }
 </style>

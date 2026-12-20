@@ -1,0 +1,458 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="管理后台 · escqwq.github.io">
+  <div class="admin-wrap">
+    <div class="card-kicker" style="margin:0 4px 12px;">
+      <span>Admin Console</span>
+      <span>直接通过 GitHub API 保存到 main</span>
+    </div>
+
+    <!-- 连接 GitHub Token -->
+    <section id="auth-card" class="card panel">
+      <h2>连接 GitHub 仓库</h2>
+      <p class="desc">
+        填入你的 GitHub Fine-grained Token（仅保存在当前浏览器的 <code>localStorage</code>，不会上传到仓库）。
+      </p>
+      <div class="grid-2">
+        <label class="field">
+          <span>仓库（owner/repo）</span>
+          <input id="repo-input" type="text" value="escqwq/escqwq.github.io" />
+        </label>
+        <label class="field">
+          <span>分支</span>
+          <input id="branch-input" type="text" value="main" />
+        </label>
+      </div>
+      <label class="field">
+        <span>GitHub Token</span>
+        <input id="token-input" type="password" placeholder="github_pat_..." />
+      </label>
+      <div class="row-actions">
+        <button id="connect-btn" class="btn-primary" type="button">连接并加载内容</button>
+        <button id="logout-btn" class="btn-ghost" type="button" hidden>清除本地 Token</button>
+      </div>
+      <div id="status-bar" class="status-bar"></div>
+    </section>
+
+    <!-- 已连接后显示 -->
+    <div id="workspace" hidden>
+      <!-- 全局开关 -->
+      <section class="card panel">
+        <div class="panel-head">
+          <h2>全局设置</h2>
+          <button id="save-site-btn" class="btn-primary" type="button">保存全局设置</button>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">显示日记入口</div>
+            <div class="toggle-sub">关闭后，顶栏「日记」、首页右上角日记卡片及统计数字都会自动隐藏。</div>
+          </div>
+          <label class="switch">
+            <input id="show-diary-toggle" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="grid-2" style="margin-top:14px;">
+          <label class="field">
+            <span>首页主标题</span>
+            <input id="site-headline" type="text" />
+          </label>
+          <label class="field">
+            <span>首页简介</span>
+            <input id="site-bio" type="text" />
+          </label>
+        </div>
+      </section>
+
+      <!-- 文章管理 -->
+      <section class="card panel">
+        <div class="panel-head">
+          <div class="tabs">
+            <button class="tab-btn active" data-col="solutions" type="button">补题</button>
+            <button class="tab-btn" data-col="wiki" type="button">知识库</button>
+            <button class="tab-btn" data-col="diary" type="button">日记</button>
+          </div>
+          <button id="refresh-btn" class="btn-ghost" type="button">刷新列表</button>
+        </div>
+
+        <div id="file-list" class="file-list"></div>
+      </section>
+
+      <!-- 编辑器 -->
+      <section id="editor-card" class="card panel" hidden>
+        <div class="panel-head">
+          <h2 id="editor-path" style="font-family:var(--mono);font-size:0.92rem;"></h2>
+          <button id="close-editor-btn" class="btn-ghost" type="button">关闭</button>
+        </div>
+
+        <div class="grid-2">
+          <label class="field">
+            <span>置顶权重 pinned（0=不置顶，数字越大越靠前）</span>
+            <input id="ed-pinned" type="number" min="0" step="1" value="0" />
+          </label>
+          <label class="field">
+            <span>访问密码 password（留空表示公开）</span>
+            <input id="ed-password" type="text" placeholder="留空则不加密" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>完整 Markdown 内容（含开头 --- Frontmatter）</span>
+          <textarea id="ed-content" rows="16"></textarea>
+        </label>
+
+        <div class="row-actions">
+          <button id="save-file-btn" class="btn-primary" type="button">保存到 GitHub</button>
+          <a
+            href="https://github.com/escqwq/escqwq.github.io/actions"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-ghost"
+          >
+            打开 Actions 手动构建 ↗
+          </a>
+        </div>
+      </section>
+    </div>
+  </div>
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const repoInput = $('repo-input');
+    const branchInput = $('branch-input');
+    const tokenInput = $('token-input');
+    const connectBtn = $('connect-btn');
+    const logoutBtn = $('logout-btn');
+    const statusBar = $('status-bar');
+    const workspace = $('workspace');
+    const showDiaryToggle = $('show-diary-toggle');
+    const siteHeadline = $('site-headline');
+    const siteBio = $('site-bio');
+    const saveSiteBtn = $('save-site-btn');
+    const fileList = $('file-list');
+    const refreshBtn = $('refresh-btn');
+    const editorCard = $('editor-card');
+    const editorPath = $('editor-path');
+    const edPinned = $('ed-pinned');
+    const edPassword = $('ed-password');
+    const edContent = $('ed-content');
+    const saveFileBtn = $('save-file-btn');
+    const closeEditorBtn = $('close-editor-btn');
+
+    let state = {
+      repo: localStorage.getItem('oi-admin-repo') || 'escqwq/escqwq.github.io',
+      branch: localStorage.getItem('oi-admin-branch') || 'main',
+      token: localStorage.getItem('oi-admin-token') || '',
+      col: 'solutions',
+      siteSha: '',
+      siteObj: {},
+      currentFile: null, // { path, sha }
+    };
+
+    repoInput.value = state.repo;
+    branchInput.value = state.branch;
+    if (state.token) {
+      tokenInput.value = state.token;
+      logoutBtn.hidden = false;
+    }
+
+    const setStatus = (msg, type = 'info') => {
+      statusBar.innerHTML = msg;
+      statusBar.className = 'status-bar ' + type;
+    };
+
+    const utf8ToB64 = (str) => btoa(unescape(encodeURIComponent(str)));
+    const b64ToUtf8 = (b64) => decodeURIComponent(escape(atob(b64.replace(/
+/g, ''))));
+
+    const ghFetch = async (path, opts = {}) => {
+      const res = await fetch(`https://api.github.com/repos/${state.repo}/${path}`, {
+        ...opts,
+        headers: {
+          Authorization: `Bearer ${state.token}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json',
+          ...(opts.headers || {}),
+        },
+      });
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`GitHub API ${res.status}: ${text.slice(0, 180)}`);
+      }
+      return res.json();
+    };
+
+    const loadSiteConfig = async () => {
+      const data = await ghFetch(`contents/src/config/site.json?ref=${encodeURIComponent(state.branch)}`);
+      state.siteSha = data.sha;
+      state.siteObj = JSON.parse(b64ToUtf8(data.content));
+      showDiaryToggle.checked = state.siteObj.showDiary !== false;
+      siteHeadline.value = state.siteObj.headline || '';
+      siteBio.value = state.siteObj.bio || '';
+    };
+
+    const parseFrontmatterValue = (raw, key) => {
+      const m = raw.match(/^---?
+([\s\S]*?)?
+---/);
+      if (!m) return '';
+      const line = m[1].match(new RegExp(`^${key}:\s*(.*)$`, 'm'));
+      if (!line) return '';
+      return line[1].trim().replace(/^['"]|['"]$/g, '');
+    };
+
+    const setFrontmatterKey = (raw, key, value, isString = false) => {
+      const m = raw.match(/^---?
+([\s\S]*?)?
+---/);
+      if (!m) return raw;
+      let fm = m[1];
+      const formatted = isString ? JSON.stringify(value) : String(value);
+      const regex = new RegExp(`^${key}:.*$`, 'm');
+      if (value === '' || value === null || value === undefined) {
+        fm = fm.replace(new RegExp(`^${key}:.*\r?\n?`, 'm'), '');
+      } else if (regex.test(fm)) {
+        fm = fm.replace(regex, `${key}: ${formatted}`);
+      } else {
+        fm = fm.trimEnd() + `
+${key}: ${formatted}`;
+      }
+      return raw.replace(/^---?
+[\s\S]*??
+---/, `---
+${fm.trim()}
+---`);
+    };
+
+    const listCollectionFiles = async (dir) => {
+      let out = [];
+      const items = await ghFetch(`contents/${dir}?ref=${encodeURIComponent(state.branch)}`);
+      for (const item of items) {
+        if (item.type === 'dir') {
+          out = out.concat(await listCollectionFiles(item.path));
+        } else if (item.name.endsWith('.md')) {
+          out.push(item);
+        }
+      }
+      return out;
+    };
+
+    const loadCollection = async () => {
+      fileList.innerHTML = '<div class="empty">加载中...</div>';
+      try {
+        const items = await listCollectionFiles(`src/content/${state.col}`);
+        if (!items.length) {
+          fileList.innerHTML = '<div class="empty">这个目录下还没有文章。</div>';
+          return;
+        }
+        fileList.innerHTML = '';
+        for (const item of items) {
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'file-row';
+          row.innerHTML = `<span class="f-path">${item.path.replace('src/content/', '')}</span><span class="f-act">编辑 →</span>`;
+          row.addEventListener('click', () => openFile(item.path));
+          fileList.appendChild(row);
+        }
+      } catch (e) {
+        fileList.innerHTML = `<div class="empty">加载失败：${e.message}</div>`;
+      }
+    };
+
+    const openFile = async (path) => {
+      setStatus(`正在读取 ${path} ...`);
+      const data = await ghFetch(`contents/${path}?ref=${encodeURIComponent(state.branch)}`);
+      const raw = b64ToUtf8(data.content);
+      state.currentFile = { path, sha: data.sha };
+      editorPath.textContent = path;
+      edContent.value = raw;
+      edPinned.value = parseFrontmatterValue(raw, 'pinned') || '0';
+      edPassword.value = parseFrontmatterValue(raw, 'password') || '';
+      editorCard.hidden = false;
+      editorCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setStatus(`已打开 ${path}`);
+    };
+
+    edPinned.addEventListener('input', () => {
+      const n = Math.max(0, parseInt(edPinned.value || '0', 10) || 0);
+      edContent.value = setFrontmatterKey(edContent.value, 'pinned', n, false);
+    });
+
+    edPassword.addEventListener('input', () => {
+      edContent.value = setFrontmatterKey(edContent.value, 'password', edPassword.value, true);
+    });
+
+    connectBtn.addEventListener('click', async () => {
+      state.repo = repoInput.value.trim();
+      state.branch = branchInput.value.trim() || 'main';
+      state.token = tokenInput.value.trim();
+      if (!state.token) {
+        setStatus('请先填入 GitHub Token。', 'err');
+        return;
+      }
+      setStatus('正在连接 GitHub...');
+      try {
+        await loadSiteConfig();
+        localStorage.setItem('oi-admin-repo', state.repo);
+        localStorage.setItem('oi-admin-branch', state.branch);
+        localStorage.setItem('oi-admin-token', state.token);
+        logoutBtn.hidden = false;
+        workspace.hidden = false;
+        await loadCollection();
+        setStatus('已连接成功！修改保存后记得去 Actions 手动点 Run workflow 更新网页。', 'ok');
+      } catch (e) {
+        setStatus(`连接失败：${e.message}`, 'err');
+      }
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      localStorage.removeItem('oi-admin-token');
+      state.token = '';
+      tokenInput.value = '';
+      workspace.hidden = true;
+      logoutBtn.hidden = true;
+      setStatus('已清除本地保存的 Token。');
+    });
+
+    saveSiteBtn.addEventListener('click', async () => {
+      try {
+        state.siteObj.showDiary = showDiaryToggle.checked;
+        state.siteObj.headline = siteHeadline.value.trim();
+        state.siteObj.bio = siteBio.value.trim();
+        const res = await ghFetch('contents/src/config/site.json', {
+          method: 'PUT',
+          body: JSON.stringify({
+            message: 'chore(admin): update site settings',
+            content: utf8ToB64(JSON.stringify(state.siteObj, null, 2) + '
+'),
+            sha: state.siteSha,
+            branch: state.branch,
+          }),
+        });
+        state.siteSha = res.content.sha;
+        setStatus(
+          `全局设置已保存！<a href="https://github.com/${state.repo}/actions" target="_blank" style="text-decoration:underline;color:var(--accent);">点此去 Actions 点 Run workflow →</a>`,
+          'ok'
+        );
+      } catch (e) {
+        setStatus(`保存失败：${e.message}`, 'err');
+      }
+    });
+
+    saveFileBtn.addEventListener('click', async () => {
+      if (!state.currentFile) return;
+      try {
+        const res = await ghFetch(`contents/${state.currentFile.path}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            message: `chore(admin): update ${state.currentFile.path}`,
+            content: utf8ToB64(edContent.value),
+            sha: state.currentFile.sha,
+            branch: state.branch,
+          }),
+        });
+        state.currentFile.sha = res.content.sha;
+        setStatus(
+          `已保存到 GitHub！<a href="https://github.com/${state.repo}/actions" target="_blank" style="text-decoration:underline;color:var(--accent);">点此去 Actions 点 Run workflow →</a>`,
+          'ok'
+        );
+      } catch (e) {
+        setStatus(`保存失败：${e.message}`, 'err');
+      }
+    });
+
+    closeEditorBtn.addEventListener('click', () => {
+      editorCard.hidden = true;
+      state.currentFile = null;
+    });
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.col = btn.dataset.col;
+        editorCard.hidden = true;
+        loadCollection();
+      });
+    });
+
+    refreshBtn.addEventListener('click', loadCollection);
+  })();
+</script>
+
+<style>
+  .admin-wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .panel { padding: 24px 26px; }
+  .panel h2 { margin: 0 0 8px; font-size: 1.08rem; }
+  .desc { margin: 0 0 16px; font-size: 0.88rem; color: var(--ink-2); }
+  .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .field span { font-size: 0.8rem; color: var(--ink-2); font-weight: 500; }
+  .field input, .field textarea {
+    padding: 9px 12px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--line-strong);
+    background: var(--glass-strong);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.88rem;
+    outline: none;
+  }
+  .field textarea { font-family: var(--mono); font-size: 0.82rem; line-height: 1.6; resize: vertical; }
+  .field input:focus, .field textarea:focus { border-color: var(--accent); }
+  .row-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .btn-primary, .btn-ghost {
+    padding: 8px 16px;
+    border-radius: var(--r-sm);
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+  }
+  .btn-primary { border: none; background: var(--accent); color: #fff; }
+  .btn-ghost { border: 1px solid var(--line-strong); background: var(--glass-strong); color: var(--ink-2); }
+  .btn-ghost:hover { color: var(--accent); border-color: var(--accent); }
+  .status-bar { margin-top: 12px; font-size: 0.84rem; color: var(--ink-2); min-height: 20px; }
+  .status-bar.ok { color: #16a34a; }
+  .status-bar.err { color: #dc2626; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px; border-radius: var(--r-md); background: var(--glass-strong); border: 1px solid var(--line); }
+  .toggle-title { font-weight: 600; font-size: 0.92rem; }
+  .toggle-sub { font-size: 0.8rem; color: var(--ink-3); }
+  .switch { position: relative; display: inline-block; width: 42px; height: 24px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; inset: 0; background: var(--line-strong);
+    border-radius: 999px; transition: 0.2s;
+  }
+  .slider::before {
+    content: ""; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px;
+    background: #fff; border-radius: 50%; transition: 0.2s;
+  }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider::before { transform: translateX(18px); }
+  .tabs { display: flex; gap: 6px; }
+  .tab-btn {
+    padding: 6px 14px; border-radius: var(--r-sm); border: 1px solid var(--line);
+    background: var(--glass-strong); color: var(--ink-2); font: inherit; font-size: 0.86rem; cursor: pointer;
+  }
+  .tab-btn.active { background: var(--accent-soft); color: var(--accent); border-color: rgba(47,109,246,0.3); font-weight: 600; }
+  .file-list { display: flex; flex-direction: column; gap: 8px; }
+  .file-row {
+    width: 100%; display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 14px; border-radius: var(--r-sm); border: 1px solid var(--line);
+    background: var(--glass-strong); color: var(--ink); font: inherit; font-size: 0.86rem; cursor: pointer;
+    transition: border-color 0.14s ease;
+  }
+  .file-row:hover { border-color: var(--accent); }
+  .f-path { font-family: var(--mono); }
+  .f-act { font-size: 0.8rem; color: var(--accent); }
+  .empty { font-size: 0.86rem; color: var(--ink-3); padding: 12px 4px; }
+  @media (max-width: 680px) { .grid-2 { grid-template-columns: 1fr; } }
+</style>
