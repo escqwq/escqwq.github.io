@@ -15,7 +15,7 @@ summary: 莫比乌斯函数与常见反演技巧。
 
 $\text{Upd on 2026.7.14}$：优化了一些讲解，改正了一些笔误，添加了一些题目。
 
-Ver 2025-7 存档：[https://www.luogu.com.cn/paste/s1fy7dut](https://www.luogu.com.cn/paste/s1fy7dut)
+Ver 2025-7 存档：https://www.luogu.com.cn/paste/s1fy7dut
 
 ## 前置知识
 
@@ -59,8 +59,8 @@ $$
 
   如何证明？可以这样理解：
 
-<details open>
-<summary>证明</summary>
+&lt;details open&gt;
+&lt;summary&gt;证明&lt;/summary&gt;
 
 当 $n>1$ 时，设 $n=\prod_{i=1}^{k}p_i^{\alpha_i}$，那么对于每一个 $d$，其在每一个 $p_i$ 上的幂次只有取 $0/1$ 才能有值，否则为 $0$；那么我们就只考虑这些 $\mu$ 值非 $0$ 的 $d$。根据定义，我们可以把所有这样的 $d$ 都看成一个二进制串，第 $i$ 位对应 $p_i$ 上的幂次。如果这个二进制串有偶数个 $1$，那么 $\mu(d)=1$；否则 $\mu(d)=-1$。
 
@@ -68,7 +68,7 @@ $$
 
 而当 $n=1$ 时，$d$ 只能取 $1$，此时 $\mu(d)=1$，所以总和也就是 $1$ 了。
 
-</details>
+&lt;/details&gt;
 
 ### 整除分块
 
@@ -85,7 +85,6 @@ for (int l = 1, r = 1; l <= n; l = r + 1) {
     r = n / (n / l);
     ans += (r - l + 1) * (n / l);
 }
-
 ```
 
 时间复杂度 $O(\sqrt{n})$。
@@ -100,29 +99,38 @@ for (int l = 1, r = 1; l <= n; l = r + 1) {
 
 在这里先写一点常用变形，待会儿如果推式子哪里看不懂可以切回来看：
 
-* 提因子
-考虑这个式子：$\sum_{i=1}^{n}\sum_{d \mid i}\mu(d)$
+&lt;details open&gt;
+&lt;summary&gt;常用变形&lt;/summary&gt;
+
+提因子：考虑这个式子 $\sum_{i=1}^{n}\sum_{d \mid i}\mu(d)$。
+
 如何变形？可以把 $d$ 提到前面来作为第一层枚举，则后面枚举时保证 $i$ 为 $d$ 的倍数即可，可以写成：
 
-$$\sum_{d=1}^{n}\mu(d)\sum_{i=1}^{\lfloor n/d \rfloor}1=\sum_{d=1}^{n}\mu(d)\left\lfloor\frac{n}{d}\right\rfloor$$
+$$
+\sum_{d=1}^{n}\mu(d)\sum_{i=1}^{\lfloor n/d \rfloor}1=\sum_{d=1}^{n}\mu(d)\left\lfloor\frac{n}{d}\right\rfloor
+$$
 
 这样就变形好了。
 
+&lt;/details&gt;
+
 ### 题
 
-#### [P3455 [POI 2007] ZAP-Queries](https://www.luogu.com.cn/problem/P3455)
+#### [P3455 \[POI 2007\] ZAP-Queries](https://www.google.com/search?q=https%3A%2F%2Fwww.luogu.com.cn%2Fproblem%2FP3455)
 
 下面记 $T=n,n=a,m=b$。
 
 不妨 $n<m$。
 
-$$\begin{aligned}
+$$
+\begin{aligned}
 \sum_{i=1}^{n}\sum_{j=1}^{m}[\gcd(i,j)=k]
 &= \sum_{i=1}^{\lfloor n/k \rfloor}\sum_{j=1}^{\lfloor m/k \rfloor}[\gcd(i,j)=1] \\
 &= \sum_{i=1}^{\lfloor n/k \rfloor}\sum_{j=1}^{\lfloor m/k \rfloor}\sum_{d \mid i, d \mid j}\mu(d) \quad \text{（使用刚才给出的结论）} \\
 &= \sum_{d=1}^{\lfloor n/k \rfloor}\mu(d)\sum_{i=1}^{\lfloor n/(kd) \rfloor}\sum_{j=1}^{\lfloor m/(kd) \rfloor}1 \quad \text{（把 } \mu(d) \text{ 提到前面）} \\
 &= \sum_{d=1}^{\lfloor n/k \rfloor}\mu(d)\left\lfloor\frac{n}{kd}\right\rfloor\left\lfloor\frac{m}{kd}\right\rfloor
-\end{aligned}$$
+\end{aligned}
+$$
 
 线性筛出莫比乌斯函数，即可做到 $O(V+T\sqrt{n})$，可以通过。
 
@@ -162,14 +170,14 @@ int main() {
     }
     return 0;
 }
-
 ```
 
-#### [P1829 [国家集训队] Crash的数字表格 / JZPTAB](https://www.luogu.com.cn/problem/P1829)
+#### [P1829 \[国家集训队\] Crash的数字表格 / JZPTAB](https://www.google.com/search?q=https%3A%2F%2Fwww.luogu.com.cn%2Fproblem%2FP1829)
 
 不妨 $n < m$。
 
-$$\begin{aligned}
+$$
+\begin{aligned}
 \text{ans}
 &= \sum_{i=1}^{n}\sum_{j=1}^{m}\operatorname{lcm}(i,j) \\
 &= \sum_{i=1}^{n}\sum_{j=1}^{m}\frac{ij}{\gcd(i,j)} \\
@@ -179,7 +187,8 @@ $$\begin{aligned}
 &= \sum_{d=1}^{n}d\sum_{w=1}^{\lfloor n/d \rfloor}\mu(w)w^2\sum_{i=1}^{\lfloor n/(dw) \rfloor}\sum_{j=1}^{\lfloor m/(dw) \rfloor}ij \\
 &= \sum_{d=1}^{n}d\sum_{w=1}^{\lfloor n/d \rfloor}\mu(w)w^2\sum_{i=1}^{\lfloor n/(dw) \rfloor}i\sum_{j=1}^{\lfloor m/(dw) \rfloor}j \\
 &= \sum_{d=1}^{n}d\sum_{w=1}^{\lfloor n/d \rfloor}\mu(w)w^2\left(\frac{\lfloor n/(dw) \rfloor(\lfloor n/(dw) \rfloor+1)\lfloor m/(dw) \rfloor(\lfloor m/(dw) \rfloor+1)}{4}\right)
-\end{aligned}$$
+\end{aligned}
+$$
 
 预处理 $\mu(i)i^2$ 的前缀和（注：积性函数的乘积还是积性函数，所以还是可以用线性筛），可以做到 $O(n)$。可以通过。
 
@@ -227,18 +236,20 @@ signed main() {
     cout << solve(n, m) << endl;
     return 0;
 }
-
 ```
 
-#### [P3327 [SDOI2015] 约数个数和](https://www.luogu.com.cn/problem/P3327)
+#### [P3327 \[SDOI2015\] 约数个数和](https://www.google.com/search?q=https%3A%2F%2Fwww.luogu.com.cn%2Fproblem%2FP3327)
 
 首先有一个神奇式子：
 
-$$d(ij)=\sum_{x \mid i}\sum_{y \mid j}[\gcd(x,y)=1]$$
+$$
+d(ij)=\sum_{x \mid i}\sum_{y \mid j}[\gcd(x,y)=1]
+$$
 
 直接带入原题，依然不妨 $n<m$：
 
-$$\begin{aligned}
+$$
+\begin{aligned}
 \text{ans}
 &= \sum_{i=1}^{n}\sum_{j=1}^{m}\sum_{x \mid i}\sum_{y \mid j}[\gcd(x,y)=1] \\
 &= \sum_{x=1}^{n}\sum_{y=1}^{m}[\gcd(x,y)=1]\sum_{i=x,\, i \bmod x = 0}^{n}\sum_{j=y,\, j \bmod y = 0}^{m}1 \\
@@ -246,7 +257,8 @@ $$\begin{aligned}
 &= \sum_{x=1}^{n}\sum_{y=1}^{m}[\gcd(x,y)=1]\left\lfloor\frac{n}{x}\right\rfloor\left\lfloor\frac{m}{y}\right\rfloor \\
 &= \sum_{x=1}^{n}\sum_{y=1}^{m}\sum_{w \mid x, w \mid y}\mu(w)\left\lfloor\frac{n}{x}\right\rfloor\left\lfloor\frac{m}{y}\right\rfloor \\
 &= \sum_{w=1}^{n}\mu(w)\sum_{x=1}^{\lfloor n/w \rfloor}\sum_{y=1}^{\lfloor m/w \rfloor}\left\lfloor\frac{n}{x}\right\rfloor\left\lfloor\frac{m}{y}\right\rfloor
-\end{aligned}$$
+\end{aligned}
+$$
 
 套两层整除分块，即可做到 $O(n)$。
 
@@ -293,37 +305,42 @@ signed main() {
     }
     return 0;
 }
-
 ```
 
-#### [P6156 简单题](https://www.luogu.com.cn/problem/P6156)
+#### [P6156 简单题](https://www.google.com/search?q=https%3A%2F%2Fwww.luogu.com.cn%2Fproblem%2FP6156)
 
 真 · 简单题
 
 首先，你要发现这个题里有 $f(x)=\mu^2(x)$。然后就有：
 
-$$\begin{aligned}
+$$
+\begin{aligned}
 \text{ans}
 &= \sum_{i=1}^{n}\sum_{j=1}^{n}(i+j)^k f(\gcd(i,j))\gcd(i,j) \\
 &= \sum_{d=1}^{n}\sum_{i=1}^{\lfloor n/d \rfloor}\sum_{j=1}^{\lfloor n/d \rfloor}(id+jd)^k \mu^2(d) d [\gcd(i,j)=1] \quad \text{（令 } d=\gcd(i,j)\text{）} \\
 &= \sum_{d=1}^{n}d^{k+1}\mu^2(d)\sum_{i=1}^{\lfloor n/d \rfloor}\sum_{j=1}^{\lfloor n/d \rfloor}(i+j)^k[\gcd(i,j)=1] \\
 &= \sum_{d=1}^{n}d^{k+1}\mu^2(d)\sum_{i=1}^{\lfloor n/d \rfloor}\sum_{j=1}^{\lfloor n/d \rfloor}(i+j)^k\sum_{w \mid i, w \mid j}\mu(w) \\
 &= \sum_{d=1}^{n}d^{k+1}\mu^2(d)\sum_{w=1}^{\lfloor n/d \rfloor}\mu(w)w^k\sum_{i=1}^{\lfloor n/(dw) \rfloor}\sum_{j=1}^{\lfloor n/(dw) \rfloor}(i+j)^k \quad \text{（把 } w \text{ 提到前面）}
-\end{aligned}$$
+\end{aligned}
+$$
 
 $d^{k+1}\mu^2(d)$ 和 $\mu(i)i^k$ 可以线性筛 $O(n)$ 求出（两个积性函数的积还是积性函数），接下来考虑后面那个式子。
 
 记：
 
-$$f(x)=\sum_{i=1}^{x}\sum_{j=1}^{x}(i+j)^k$$
+$$
+f(x)=\sum_{i=1}^{x}\sum_{j=1}^{x}(i+j)^k
+$$
 
 考虑如何从 $f(x-1)$ 递推到 $f(x)$。做一下差可以发现：
 
-$$\begin{aligned}
+$$
+\begin{aligned}
 f(x)-f(x-1)
 &= \sum_{i=1}^{x}\sum_{j=1}^{x}(i+j)^k - \sum_{i=1}^{x-1}\sum_{j=1}^{x-1}(i+j)^k \\
 &= \sum_{i=1}^{x-1}(i+x)^k + \sum_{j=1}^{x}(x+j)^k
-\end{aligned}$$
+\end{aligned}
+$$
 
 哦哈哈那不是又回到预处理 $k$ 次方了那线性筛就完了。
 
@@ -389,25 +406,28 @@ signed main() {
     cout << ans << endl;
     return 0;
 }
-
 ```
 
 #### [P4449 于神之怒加强版](https://www.luogu.com.cn/problem/P4449)
 
 仍然不妨 $n<m$，前面几步是套路的：
 
-$$\begin{aligned}
+$$
+\begin{aligned}
 \text{ans}
 &= \sum_{d=1}^{n}d^k\sum_{i=1}^{\lfloor n/d \rfloor}\sum_{j=1}^{\lfloor m/d \rfloor}[\gcd(i,j)=1] \\
 &= \sum_{d=1}^{n}d^k\sum_{i=1}^{\lfloor n/d \rfloor}\sum_{j=1}^{\lfloor m/d \rfloor}\sum_{w \mid i, w \mid j}\mu(w) \\
 &= \sum_{d=1}^{n}d^k\sum_{w=1}^{\lfloor n/d \rfloor}\mu(w)\left\lfloor\frac{n}{dw}\right\rfloor\left\lfloor\frac{m}{dw}\right\rfloor
-\end{aligned}$$
+\end{aligned}
+$$
 
 但是做到这里好像就没啥头绪了。那咋办呢？
 
 **考虑换元**。设 $T=dw$，然后我们换成先枚举 $T$，也就是先枚举 $dw$。然后我们再枚举 $d$，即可得到 $w$。此时式子变形如下：
 
-$$\text{原式}=\sum_{T=1}^{n}\left\lfloor\frac{n}{T}\right\rfloor\left\lfloor\frac{m}{T}\right\rfloor\sum_{d \mid T}d^k\mu\left(\frac{T}{d}\right)$$
+$$
+\text{原式}=\sum_{T=1}^{n}\left\lfloor\frac{n}{T}\right\rfloor\left\lfloor\frac{m}{T}\right\rfloor\sum_{d \mid T}d^k\mu\left(\frac{T}{d}\right)
+$$
 
 前面的很好处理，后面的那个 $\sum$ 咋办呢？我们先拉出来，记 $g(T)=\sum_{d \mid T}d^k\mu\left(\frac{T}{d}\right)$。我们考虑怎么快速处理这个。
 
@@ -466,7 +486,6 @@ signed main() {
     }
     return 0;
 }
-
 ```
 
 ### 总结 & 后记
@@ -478,7 +497,3 @@ signed main() {
 码字不易，能否给个赞 /wq ><
 
 若对文章有任何问题和建议可以与作者私信交流。
-
-```
-
-```
